@@ -37,6 +37,8 @@ select{font:inherit;padding:10px;border-radius:12px;border:1px solid var(--borde
 .edit .mv{display:block}
 .mv.l{left:8px}.mv.r{right:8px}
 .mv:disabled{opacity:.3;cursor:default}
+.mod{position:absolute;top:6px;left:6px;width:28px;height:28px;padding:0;display:none;line-height:1}
+.edit .mod{display:block}
 .form{display:none;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px}
 .form.open{display:block}
 .form label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
@@ -100,7 +102,8 @@ function render(){
   grid.innerHTML="";
   view().forEach(function(i){var p=pages[i];
     var w=document.createElement("div");w.className="wrap";w.dataset.i=i;w.dataset.n=(p.name+" "+p.url).toLowerCase();
-    w.innerHTML='<a class="card" target="_blank" rel="noopener" href="'+esc(p.url)+'"><span class="ico">'+p.icon+'</span><span class="name">'+esc(p.name)+'</span><span class="path">'+esc(p.url.replace(ROOT,"/").replace(/\/$/,""))+'</span></a><button class="del" title="Supprimer" aria-label="Supprimer">×</button><button class="mv l" title="Déplacer à gauche" aria-label="Déplacer à gauche">◀</button><button class="mv r" title="Déplacer à droite" aria-label="Déplacer à droite">▶</button>';
+    w.innerHTML='<a class="card" target="_blank" rel="noopener" href="'+esc(p.url)+'"><span class="ico">'+p.icon+'</span><span class="name">'+esc(p.name)+'</span><span class="path">'+esc(p.url.replace(ROOT,"/").replace(/\/$/,""))+'</span></a><button class="del" title="Supprimer" aria-label="Supprimer">×</button><button class="mv l" title="Déplacer à gauche" aria-label="Déplacer à gauche">◀</button><button class="mv r" title="Déplacer à droite" aria-label="Déplacer à droite">▶</button><button class="mod" title="Modifier le nom, l’adresse et l’icône" aria-label="Modifier">✏️</button>';
+    w.querySelector(".mod").onclick=function(){openEdit(i)};
     var L=w.querySelector(".mv.l"),R=w.querySelector(".mv.r");
     L.disabled=i===0;R.disabled=i===pages.length-1;
     L.onclick=function(){move(i,-1)};R.onclick=function(){move(i,1)};
@@ -124,12 +127,18 @@ function buildIcons(){
 }
 function toUrl(v){v=v.trim();if(!v)return"";if(/^https?:\/\//i.test(v))return v;return ROOT+v.replace(/^\/+|\/+$/g,"")+"/"}
 fp.addEventListener("input",function(){var u=toUrl(fp.value);prev.textContent=u?"Adresse : "+u:""});
-document.getElementById("add").onclick=function(){form.classList.add("open");buildIcons();fn.focus()};
-document.getElementById("cancel").onclick=function(){form.classList.remove("open")};
+var editIdx=-1;
+function openEdit(i){
+  editIdx=i;fn.value=pages[i].name;fp.value=pages[i].url;prev.textContent="Adresse : "+pages[i].url;
+  sel=pages[i].icon;buildIcons();form.classList.add("open");
+  form.scrollIntoView({block:"nearest"});fp.focus();
+}
+document.getElementById("add").onclick=function(){editIdx=-1;fn.value="";fp.value="";prev.textContent="";form.classList.add("open");buildIcons();fn.focus()};
+document.getElementById("cancel").onclick=function(){editIdx=-1;form.classList.remove("open")};
 document.getElementById("save").onclick=function(){
   var u=toUrl(fp.value),n=fn.value.trim()||fp.value.trim().replace(/[-_\/]+/g," ");
   if(!u){fp.focus();return}
-  pages.push({name:n,url:u,icon:sel});persist();render();
+  var item={name:n,url:u,icon:sel};if(editIdx>=0&&pages[editIdx])pages[editIdx]=item;else pages.push(item);editIdx=-1;persist();render();
   fn.value="";fp.value="";prev.textContent="";form.classList.remove("open");
 };
 document.getElementById("ed").onclick=function(){
